@@ -1,0 +1,13 @@
+[theme]
+base = "light"
+primaryColor = "#B14420"
+backgroundColor = "#F5F1EB"
+secondaryBackgroundColor = "#E9E4DC"
+textColor = "#0F0D0B"
+
+[client]
+toolbarMode = "minimal"
+showSidebarNavigation = false
+
+[server]
+enableStaticServing = true

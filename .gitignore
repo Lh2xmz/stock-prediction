@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 本地数据库（云端走 Postgres，不读这个文件）
+data/app.db
+
+# 行情原始快照：只上传参考池四只 + 股票名单，其余都是本地临时缓存
+data/raw/*.parquet
+!data/raw/000001.parquet
+!data/raw/600036.parquet
+!data/raw/600519.parquet
+!data/raw/600900.parquet
+!data/raw/universe.parquet
+data/raw/_calendar.parquet
+
+# 开发工具（不上传，避免云上误跑）
+_*.py
+.chromeprof/
+_smoke.log
+
+# 备份与临时
+*.bak
+*_备份_*.docx
+股票预测.docx
+thesis_text_now.txt
+
+# 系统文件
+.DS_Store
+Thumbs.db

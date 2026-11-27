@@ -1,0 +1,49 @@
+{
+  "target": "app.py",
+  "scope": "app",
+  "depth": "full",
+  "genre": "modern-minimal",
+  "theme": "Terrazzo",
+  "deal": {
+    "seed": "stock-direction-model-dashboard-44fa·227bcc6e·2026-11-26·r0",
+    "chosen": "3/3",
+    "rejected": [
+      { "name": "Coral", "reason": "grotsk-sans/warm 与数据工具的气质不符，锈色强调会被桃色稀释" },
+      { "name": "Lumen", "reason": "深色罗马衬线更像读物，四只股票的规格表需要浅纸与墨线" }
+    ]
+  },
+  "axes": { "posture": "restrained", "lighting": "light", "type": "geometric-sans", "temperature": "warm" },
+  "tokens": {
+    "source": "ui/tokens.css + ui/base.css（theme.mjs scaffold terrazzo）",
+    "fonts": "Bahnschrift / Segoe UI / Cascadia Mono（本机系统字体；四个 webfont CDN 均不可达）"
+  },
+  "sloplint": {
+    "command": "node <hallmark>/scripts/sloplint.mjs ui/app.css --genre modern-minimal --scope app",
+    "tier": "static",
+    "result": "clean. 0 FAIL, 0 REFLEX, 0 WARN",
+    "renderTier": "未运行：puppeteer-core 未安装，--render 需要它；页面像素通过自写的 Chrome DevTools 脚本 _shot.py 验证"
+  },
+  "files": {
+    "rewritten": ["app.py"],
+    "added": ["ui/tokens.css", "ui/base.css", "ui/app.css"],
+    "kept": "全部数据/模型/SQLite 逻辑与原 st.key（login_*/reg_*/watch_ms/exit_*/save_holding/del_hid）"
+  },
+  "fixedDuringReview": [
+    "kNN 查询向量 object dtype（numpy 2.x 标量 ufunc 报错）→ astype(float)",
+    "四列控件行换行：横向块 gap 改 16px，与 Streamlit 的 calc(share - 16px) 对齐",
+    "单选红点、多选红胶囊 → 方框填墨 / 等宽数值片",
+    "三张窄表被拉满页面 → compact 列宽按内容收窄",
+    "图表配色改为单一锈色、柱宽收窄、零线改墨",
+    "说明页免责重复、空态只有一行小字 → 虚线空块",
+    "按用户要求移除平仓页「不动等回本」路线：其两个口径自相矛盾（到点法 180 日 42.9% vs 首次触及法 73.1%），且默认成本价=现价时恒为空态；页面改为两条路线，论文第七章同步删除该段并重编号",
+    "自选池外标的取数卡死：Baostock 整段十年一次请求偶发分块传输截断（Error -5 while decompressing data），客户端无读超时导致页面无限转圈；改为按 3 年分段抓取 + 每段空结果重试 + 180 秒线程超时 + 超时丢弃会话重连一次"
+  ],
+  "shots": [
+    "reports/shots/rank.png",
+    "reports/shots/buy.png",
+    "reports/shots/exit.png",
+    "reports/shots/doc.png",
+    "reports/shots/disclaimer.png"
+  ],
+  "compare": ".hallmark/compare.html"
+}

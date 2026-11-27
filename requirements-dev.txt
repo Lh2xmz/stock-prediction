@@ -1,0 +1,8 @@
+# 开发依赖：只在重新跑数据、训练、评估、导出论文时需要
+# 云端不装这些（akshare/baostock 抓取与 shap/matplotlib 画图都在线下完成）
+-r requirements.txt
+baostock==0.9.4
+akshare==1.19.1
+shap==0.54.1
+matplotlib==3.10.8
+python-docx>=1.2.0

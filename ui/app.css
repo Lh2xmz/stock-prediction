@@ -1,0 +1,235 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Terrazzo (deal 3/3, seed stock-direction-model-dashboard-44fa·227bcc6e·2026-11-26·r0) · redesign: full
+ * nav: top bar, four ruled destinations, no sidebar · signature: the ruled sheet, opened by its spec strip · states: full, empty, error, loading · terrazzo: off-white
+ * axes: light/geometric-sans/warm · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: P, an analysis tool argues for nothing; every screen opens on the real model numbers in a spec strip instead of a greeting */
+/* Hallmark · fonts: system only · Bahnschrift (display, DIN 1451, installed) / Segoe UI (body) / Cascadia Mono (figures): four webfont CDNs refused this connection, no webfont file is available locally */
+
+/* 1 · Shell. Streamlit's chrome goes; the page supplies its own bar. */
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] { background: var(--color-paper); }
+header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"],
+#MainMenu, footer, [data-testid="stStatusWidget"] { display: none !important; }
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { display: none !important; }
+[data-testid="stMainBlockContainer"] {
+  max-width: 1360px; padding: var(--space-lg) var(--space-xl) var(--space-3xl); margin-inline: auto;
+}
+.stApp, .stApp p, .stApp li, .stApp td, .stApp th, .stApp label, .stApp button,
+.stApp input, .stApp textarea, .stApp select { font-family: var(--font-body); }
+.stApp { color: var(--color-ink); }
+.stMarkdown p, .stMarkdown li { font-size: var(--text-md); line-height: 1.6; }
+.stMarkdown p:not([class]) { max-width: 72ch; }
+.stMarkdown strong { font-weight: 700; }
+[data-testid="stCaptionContainer"] p { color: var(--color-muted); font-size: var(--text-xs); line-height: 1.55; max-width: 70ch; }
+hr, [data-testid="stDivider"] hr { border: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+
+/* 2 · The bar: wordmark, four destinations, the signed-in user. */
+.bar-rule { border-top: var(--rule-bar) solid var(--color-ink); margin-top: var(--space-2xs); }
+.wordmark { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg);
+  letter-spacing: -0.01em; line-height: 1.1; white-space: nowrap; }
+.wordmark span { color: var(--color-muted); font-family: var(--font-body); font-weight: 400;
+  font-size: var(--text-xs); display: block; letter-spacing: 0; margin-top: 2px; }
+.who { font-size: var(--text-xs); color: var(--color-muted); text-align: right; white-space: nowrap; }
+.who b { display: block; color: var(--color-ink); font-family: var(--font-outlier); font-weight: 500;
+  font-size: var(--text-sm); letter-spacing: 0; }
+
+/* 3 · The sheet: a screen title, its one line, a spec strip, then the material. */
+.sheet-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-lg);
+  margin-top: var(--space-lg); }
+.sheet-head h1 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 700;
+  letter-spacing: -0.02em; line-height: 1.05; margin: 0; max-width: 24ch; text-wrap: balance; }
+.sheet-head .stamp-no { font-family: var(--font-outlier); font-size: var(--text-xs);
+  color: var(--color-muted); white-space: nowrap; }
+.sheet-lede { margin-top: var(--space-xs); color: var(--color-ink-2); font-size: var(--text-sm);
+  max-width: 74ch; }
+.spec { display: flex; flex-wrap: wrap; gap: var(--space-lg) var(--space-xl); margin: var(--space-lg) 0 0;
+  padding: var(--space-sm) 0; border-top: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule); }
+.spec > div { display: flex; align-items: baseline; gap: var(--space-xs); }
+.spec dt { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
+.spec dd { margin: 0; font-family: var(--font-outlier); font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.section-head { margin-top: var(--space-2xl); }
+.section-head h2 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700;
+  letter-spacing: -0.015em; margin: 0 0 var(--space-2xs); text-wrap: balance; }
+.section-head p { color: var(--color-muted); font-size: var(--text-sm); max-width: 74ch; margin: 0; }
+
+/* 4 · Tables: the page's one container. Ink rule on top, hairlines between rows. */
+.sheet-table { width: 100%; border-collapse: collapse; margin-top: var(--space-md);
+  font-size: var(--text-sm); }
+.sheet-table th { text-align: left; font-weight: 500; font-size: var(--text-xs);
+  color: var(--color-muted); padding: 0 var(--space-md) var(--space-xs) 0;
+  border-bottom: var(--rule-bar) solid var(--color-ink); white-space: nowrap; }
+.sheet-table td { padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: middle; }
+.sheet-table tbody tr:hover td { background: var(--color-accent-soft); }
+.sheet-table .num { text-align: right; font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sheet-table .code { font-family: var(--font-outlier); font-size: var(--text-sm); }
+.sheet-table .name { font-weight: 500; }
+.sheet-table .muted { color: var(--color-muted); }
+.sheet-table tr.is-first td { background: var(--color-accent-soft); }
+/* A two or three column table sizes to its content; only wide tables run the page. */
+.sheet-table.is-compact { width: auto; min-width: 46%; }
+.sheet-table.is-compact td:first-child, .sheet-table.is-compact th:first-child { white-space: nowrap; }
+
+/* 5 · The measure: d on a signed axis, drawn in the cell it belongs to. */
+.sheet-table th.bar, .sheet-table td.bar { width: 128px; padding-right: var(--space-lg); }
+.measure { position: relative; display: inline-block; vertical-align: middle;
+  width: 104px; height: 12px; background: var(--color-paper-2); }
+.measure::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px;
+  width: 1px; background: var(--color-rule); }
+.measure i { position: absolute; top: 3px; bottom: 3px; display: block; }
+.measure i.up { left: 50%; background: var(--color-ink); }
+.measure i.down { right: 50%; background: var(--color-muted); }
+
+/* 6 · A figure and its word, the one big object on a screen. */
+.figure-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2xl);
+  margin-top: 0; padding: var(--space-md) 0 var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule); }
+.figure { font-family: var(--font-outlier); font-size: var(--text-3xl); font-weight: 500;
+  line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.figure small { display: block; font-family: var(--font-body); font-size: var(--text-xs);
+  font-weight: 400; color: var(--color-muted); letter-spacing: 0; margin-top: var(--space-xs); }
+.band--ink { background: var(--color-ink); color: var(--color-paper); padding: var(--space-lg);
+  margin-top: var(--space-lg); }
+.band--ink p { color: var(--color-paper); max-width: 74ch; }
+.band--ink .figure { color: var(--color-paper); }
+
+/* 7 · The plate: one container, ink rule over a hard offset. Used once a screen at most. */
+.plate { background: var(--color-plate); border: var(--rule-bar) solid var(--color-ink);
+  box-shadow: var(--shadow-card); padding: var(--space-xl); }
+
+/* 8 · Controls. Square, ink; the filled primary sits beside an outlined secondary. */
+.stButton > button, [data-testid="stButtonGroup"] button, .stDownloadButton > button {
+  border-radius: 0 !important; border: var(--rule-bar) solid var(--color-ink) !important;
+  background: transparent !important; color: var(--color-ink) !important;
+  font-family: var(--font-body) !important; font-weight: 500 !important;
+  font-size: var(--text-sm) !important; min-height: 36px; padding: 0 var(--space-md) !important;
+  box-shadow: none !important; white-space: nowrap;
+  transition: background var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.stButton > button:hover, .stDownloadButton > button:hover { background: var(--color-ink) !important;
+  color: var(--color-paper) !important; }
+.stButton > button:active, .stDownloadButton > button:active {
+  background: var(--color-accent) !important; border-color: var(--color-accent) !important;
+  color: var(--color-accent-ink) !important; }
+.stButton > button[kind="primary"] { background: var(--color-ink) !important;
+  color: var(--color-paper) !important; }
+.stButton > button[kind="primary"]:hover { background: var(--color-accent) !important;
+  border-color: var(--color-accent) !important; color: var(--color-accent-ink) !important; }
+.stButton > button:focus-visible, [data-testid="stButtonGroup"] button:focus-visible,
+.stDownloadButton > button:focus-visible { outline: 2px solid var(--color-focus) !important;
+  outline-offset: 2px !important; }
+.stButton > button:disabled, .stButton > button[disabled] { opacity: 0.55; cursor: not-allowed; }
+
+[data-testid="stButtonGroup"] { gap: 0 !important; border-bottom: var(--rule-bar) solid var(--color-ink); }
+[data-testid="stButtonGroup"] button { border: 0 !important; background: transparent !important;
+  color: var(--color-ink-2) !important; padding: var(--space-xs) var(--space-md) !important;
+  min-height: 32px; margin-bottom: -2px; border-bottom: var(--rule-bar) solid transparent !important; }
+[data-testid="stButtonGroup"] button:hover { color: var(--color-ink) !important;
+  background: transparent !important; border-bottom-color: var(--color-rule) !important; }
+[data-testid="stButtonGroup"] button[aria-checked="true"],
+[data-testid="stButtonGroup"] button[aria-pressed="true"],
+[data-testid="stButtonGroup"] button[kind="pillsActive"] {
+  color: var(--color-ink) !important; background: transparent !important;
+  border-bottom-color: var(--color-accent) !important; font-weight: 700 !important; }
+
+/* 9 · Fields: one border width in every state, the ring an outline. */
+[data-testid="stTextInput"] [data-baseweb="input"], [data-testid="stNumberInput"] [data-baseweb="input"],
+[data-testid="stTextArea"] [data-baseweb="textarea"], [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+  border-radius: 0 !important; border: var(--rule-hair) solid var(--color-ink) !important;
+  background: var(--color-plate) !important; box-shadow: none !important; min-height: 36px; }
+[data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
+[data-testid="stTextArea"] textarea { color: var(--color-ink) !important;
+  font-family: var(--font-body) !important; font-size: var(--text-sm) !important;
+  background: transparent !important; min-height: 34px; }
+[data-testid="stNumberInput"] input { font-family: var(--font-outlier) !important;
+  font-variant-numeric: tabular-nums; }
+[data-testid="stTextInput"] [data-baseweb="input"]:focus-within,
+[data-testid="stNumberInput"] [data-baseweb="input"]:focus-within,
+[data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within {
+  outline: 2px solid var(--color-focus) !important; outline-offset: 1px !important;
+  border-color: var(--color-ink) !important; }
+[data-testid="stNumberInput"] button { border-radius: 0 !important; border: 0 !important;
+  border-left: var(--rule-hair) solid var(--color-rule) !important;
+  background: var(--color-paper-2) !important; color: var(--color-ink) !important;
+  min-height: 34px; }
+[data-testid="stNumberInput"] button:hover { background: var(--color-paper-3) !important; }
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label { font-size: var(--text-xs) !important;
+  color: var(--color-muted) !important; font-weight: 400 !important; }
+[data-testid="stWidgetLabel"] { margin-bottom: var(--space-2xs) !important; }
+[data-testid="stRadio"] label p, [data-testid="stRadio"] p { font-size: var(--text-sm) !important; }
+[data-testid="stRadio"] [role="radiogroup"] { gap: var(--space-md) !important; }
+/* The radio is a square field that fills with ink, never a coloured disc. */
+[data-testid="stRadioGroup"] label[data-testid="stRadioOption"] > div > div:first-child {
+  width: 13px !important; height: 13px !important; min-width: 13px !important;
+  border: var(--rule-hair) solid var(--color-ink) !important; border-radius: 0 !important;
+  background: transparent !important; display: flex !important; align-items: center;
+  justify-content: center; box-shadow: none !important; }
+[data-testid="stRadioGroup"] label[data-testid="stRadioOption"] > div > div:first-child > div {
+  width: 7px !important; height: 7px !important; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important; }
+[data-testid="stRadioGroup"] div[data-selected="true"] label > div > div:first-child > div {
+  background: var(--color-ink) !important; }
+[data-testid="stRadioGroup"] label:hover > div > div:first-child { border-color: var(--color-accent) !important; }
+/* Chosen chips read as typed values, not as pills. */
+[data-testid="stMultiSelect"] [data-baseweb="tag"],
+[data-testid="stMultiSelect"] span[data-tag] { border-radius: 0 !important; flex: 0 0 auto !important;
+  max-width: none !important;
+  border: var(--rule-hair) solid var(--color-rule) !important;
+  background: var(--color-paper-2) !important; background-color: var(--color-paper-2) !important;
+  color: var(--color-ink) !important;
+  font-family: var(--font-outlier) !important; font-size: var(--text-xs) !important;
+  padding: 1px var(--space-2xs) !important; }
+[data-testid="stMultiSelect"] span[data-tag] span { color: var(--color-ink) !important;
+  flex: 0 0 auto !important; max-width: none !important;
+  overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; }
+[data-testid="stMultiSelect"] span[data-tag] button { color: var(--color-muted) !important; }
+[data-testid="stMultiSelect"] span[data-tag] button:hover { color: var(--color-accent) !important; }
+[data-testid="stMultiSelect"] [data-testid="stMultiSelectTagsContainer"] { gap: var(--space-3xs) !important; }
+[data-testid="stSelectbox"] svg, [data-testid="stMultiSelect"] svg { color: var(--color-ink) !important; }
+
+/* 10 · Tabs: two ruled entries, the selected one marked in rust. */
+.stTabs [data-baseweb="tab-list"] { gap: var(--space-lg); border-bottom: var(--rule-bar) solid var(--color-ink); }
+.stTabs [data-baseweb="tab"] { padding: 0 0 var(--space-xs) !important; background: transparent !important;
+  font-size: var(--text-sm) !important; color: var(--color-muted) !important; }
+.stTabs [aria-selected="true"] { color: var(--color-ink) !important; font-weight: 700 !important; }
+.stTabs [data-baseweb="tab-highlight"] { background: var(--color-accent) !important; height: 2px !important; }
+.stTabs [data-baseweb="tab-border"] { display: none !important; }
+
+/* 11 · Notices: a ruled plate, never a coloured wash. */
+[data-testid="stAlert"] { border-radius: 0 !important; border: var(--rule-bar) solid var(--color-ink) !important;
+  background: var(--color-plate) !important; padding: var(--space-sm) var(--space-md) !important;
+  color: var(--color-ink) !important; }
+[data-testid="stAlert"] p { font-size: var(--text-sm) !important; margin: 0 !important; }
+[data-testid="stAlert"] svg, [data-testid="stAlert"] [data-testid="stAlertContentIcon"] { display: none !important; }
+[data-testid="stAlertContainer"] { padding: 0 !important; }
+
+/* 12 · Charts: the plot sits on the paper, no frame, no toolbar. */
+[data-testid="stPlotlyChart"] { background: transparent; }
+[data-testid="stPlotlyChart"] .modebar { display: none !important; }
+[data-testid="stDataFrame"] { border: var(--rule-hair) solid var(--color-rule); }
+
+/* 13 · Spacing between Streamlit blocks on a sheet. */
+[data-testid="stVerticalBlock"] { gap: var(--space-md); }
+/* 16px keeps a four column row on one line: Streamlit sizes columns as calc(share - 16px). */
+[data-testid="stHorizontalBlock"] { gap: var(--space-md); }
+/* Columns may shrink to their share instead of wrapping onto a second line. */
+[data-testid="stColumn"] { min-width: 0 !important; }
+
+/* 14 · Standing small print: the disclaimer, never styled as an alert. */
+.lede-note, .foot-note { font-size: var(--text-xs); color: var(--color-muted);
+  line-height: 1.6; max-width: 72ch; }
+.lede-note { margin-top: var(--space-xl); }
+.foot-note { margin-top: var(--space-2xl); padding-top: var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule); }
+/* A ruled blank: the state a section shows when it has nothing to compute yet. */
+.empty { border: var(--rule-hair) dashed var(--color-rule); background: var(--color-paper-2);
+  padding: var(--space-md) var(--space-lg); color: var(--color-muted);
+  font-size: var(--text-sm); line-height: 1.6; max-width: 72ch; }
+.empty b { color: var(--color-ink-2); font-weight: 500; }
+
+@media (max-width: 60rem) {
+  [data-testid="stMainBlockContainer"] { padding: var(--space-md) var(--space-md) var(--space-2xl); }
+  .sheet-head h1 { font-size: var(--text-xl); }
+  .measure { width: 64px; }
+}

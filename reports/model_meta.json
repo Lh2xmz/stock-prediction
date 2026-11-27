@@ -1,0 +1,33 @@
+{
+  "features": [
+    "ret_5",
+    "ret_20",
+    "ma20_dev",
+    "rsi_14",
+    "macd_dif",
+    "vol_20",
+    "atr_14",
+    "amplitude",
+    "gap",
+    "clv",
+    "volume_ratio"
+  ],
+  "n_features": 11,
+  "n_estimators": 42,
+  "cv_best_iters": [
+    0,
+    112,
+    15,
+    29,
+    50
+  ],
+  "train_oof_auc": 0.5365264096263805,
+  "platt_a": 0.060314491391181946,
+  "platt_b": -0.2636086344718933,
+  "tau_cls": 0.5,
+  "tau_cls_acc": 0.49842931937172774,
+  "train_n": 6421,
+  "valid_n": 955,
+  "test_n": 2731,
+  "tau_cls_reason": "flat→midpoint"
+}

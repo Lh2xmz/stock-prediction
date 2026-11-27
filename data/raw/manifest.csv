@@ -1,0 +1,5 @@
+,path,bytes,sha256,symbol,trading_days,suspended_days,max_adj_factor_diff,max_turnover_diff
+000001,E:\dsh-workspace\stock_prediction\data\raw\000001.parquet,234356,715e83c94e6ed10359376b9a21459262cfa8c880119e01df82c1f51ae3ef9356,000001,2646,0,,
+600036,E:\dsh-workspace\stock_prediction\data\raw\600036.parquet,271410,5be33d577e9338da8e89c1b8a7ed950836b3d68f3ebb092c5cf91c8ed561c552,600036,2646,0,,
+600519,E:\dsh-workspace\stock_prediction\data\raw\600519.parquet,302644,ede49af35721a30d3a3699e09293d9a1dc74b0aeb502257ac11f51ecfa8c31d4,600519,2646,0,,
+600900,E:\dsh-workspace\stock_prediction\data\raw\600900.parquet,243533,22b4cdaaf4a57fb0d3a136b4deedf60522117171ffe1dc76c5101bf85d986ca3,600900,2646,0,,

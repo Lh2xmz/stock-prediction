@@ -1,0 +1,105 @@
+{
+  "tau_trade": 0.5,
+  "tau_in": 0.5,
+  "tau_out": 0.45,
+  "tau_selection": {
+    "tau_trade": 0.5,
+    "best_net_return": -0.0037421878007716874,
+    "slippage_bps": 10,
+    "roundtrip_cost": 0.00302,
+    "grid": {
+      "0.5": {
+        "net_return": -0.0037421878007716874,
+        "n": 417
+      },
+      "0.55": {
+        "net_return": -0.004040995805461376,
+        "n": 345
+      },
+      "0.6": {
+        "net_return": -0.003840290925825223,
+        "n": 288
+      },
+      "0.65": {
+        "net_return": -0.003859795055215431,
+        "n": 187
+      },
+      "0.7": {
+        "net_return": -Infinity,
+        "n": 0
+      }
+    }
+  },
+  "metrics": {
+    "annualized_return": -0.037298550234647454,
+    "annualized_vol": 0.08848109339275956,
+    "sharpe": -0.6475795905946187,
+    "max_drawdown": 0.21636973679052718,
+    "final_nav": 0.8996589311634043,
+    "n_days": 701,
+    "n_trades": 514,
+    "win_rate": 0.5136186770428015,
+    "avg_gross_ret": 0.002204198853987059,
+    "avg_net_ret": -0.0008158011460129421,
+    "avg_cost_frac": 0.0030200000000000005,
+    "avg_cost_over_gross": NaN,
+    "daily_turnover": 0.1833095577746077
+  },
+  "cost_sensitivity": {
+    "5": {
+      "annualized_return": 0.00831483237402142,
+      "annualized_vol": 0.08842668784549108,
+      "sharpe": -0.132145259657313,
+      "max_drawdown": 0.15677673289293015,
+      "final_nav": 1.023301455726521,
+      "n_days": 701,
+      "n_trades": 514,
+      "win_rate": 0.5136186770428015,
+      "avg_gross_ret": 0.002204198853987059,
+      "avg_net_ret": 0.0001841988539870583,
+      "avg_cost_frac": 0.0020200000000000005,
+      "avg_cost_over_gross": NaN,
+      "daily_turnover": 0.1833095577746077
+    },
+    "10": {
+      "annualized_return": -0.037298550234647454,
+      "annualized_vol": 0.08848109339275956,
+      "sharpe": -0.6475795905946187,
+      "max_drawdown": 0.21636973679052718,
+      "final_nav": 0.8996589311634043,
+      "n_days": 701,
+      "n_trades": 514,
+      "win_rate": 0.5136186770428015,
+      "avg_gross_ret": 0.002204198853987059,
+      "avg_net_ret": -0.0008158011460129421,
+      "avg_cost_frac": 0.0030200000000000005,
+      "avg_cost_over_gross": NaN,
+      "daily_turnover": 0.1833095577746077
+    },
+    "20": {
+      "annualized_return": -0.12246139685383162,
+      "annualized_vol": 0.08872619877762454,
+      "sharpe": -1.6056294399682802,
+      "max_drawdown": 0.3619736144401763,
+      "final_nav": 0.6953141398041952,
+      "n_days": 701,
+      "n_trades": 514,
+      "win_rate": 0.5136186770428015,
+      "avg_gross_ret": 0.002204198853987059,
+      "avg_net_ret": -0.0028158011460129397,
+      "avg_cost_frac": 0.005019999999999998,
+      "avg_cost_over_gross": NaN,
+      "daily_turnover": 0.1833095577746077
+    }
+  },
+  "shift_check": {
+    "forward(+1d)": {
+      "final_nav": 0.8090821535056784,
+      "annualized_return": -0.07343190075693207
+    },
+    "backward(-1d)": {
+      "final_nav": 0.8552999611954222,
+      "annualized_return": -0.05471526908504287
+    }
+  }
+}
