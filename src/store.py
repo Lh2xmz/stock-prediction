@@ -109,13 +109,13 @@ class Store:
                 created_at TEXT NOT NULL)""",
             f"""CREATE TABLE IF NOT EXISTS holdings (
                 id {self._pk()},
-                user_id BIGINT NOT NULL,
+                user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 symbol TEXT NOT NULL,
                 qty INTEGER NOT NULL,
                 cost_price {self._num()} NOT NULL,
                 buy_date TEXT NOT NULL)""",
             """CREATE TABLE IF NOT EXISTS watchlist (
-                user_id BIGINT NOT NULL,
+                user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 symbol TEXT NOT NULL,
                 PRIMARY KEY (user_id, symbol))""",
             f"""CREATE TABLE IF NOT EXISTS model_runs (
