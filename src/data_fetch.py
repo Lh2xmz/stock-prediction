@@ -17,9 +17,23 @@ Baostock 字段更全（未复权 OHLC、后复权 OHLC、换手率、官方前�
 import hashlib
 import time
 import pandas as pd
-import baostock as bs
+
+try:  # 云端只读本地快照，不必联网取数；缺 baostock 时仍能启动
+    import baostock as bs
+except ImportError:  # pragma: no cover
+    bs = None
 
 import config as C
+
+
+def _require_bs():
+    """取数入口统一检查：没有 baostock 时给一句人能看懂的报错。"""
+    if bs is None:
+        raise RuntimeError(
+            "当前环境没有安装 baostock，无法联网抓取行情。"
+            "云端部署只提供已缓存标的；需要新标的请在本地运行。"
+        )
+    return bs
 
 # AkShare 东方财富源当前对所有请求 RemoteDisconnected（远端断连），且其内部重试
 # 会长时间阻塞。交叉校验默认关闭；源恢复后可置 True 重新抓取。
@@ -35,6 +49,7 @@ def get_trade_calendar(start: str, end: str) -> pd.DatetimeIndex:
     注：bs.query_trade_dates() 的 next() 迭代异常缓慢（1 年 9 秒起、且随后挂起），
     故改用上证指数日线的日期列，速度约 1.4 秒且与交易日历完全一致。
     """
+    bs = _require_bs()
     bs.login()
     try:
         rs = bs.query_history_k_data_plus(
@@ -53,6 +68,7 @@ def get_trade_calendar(start: str, end: str) -> pd.DatetimeIndex:
 # ---------------------------------------------------------------------------
 def fetch_baostock(bs_code: str, start: str, end: str) -> pd.DataFrame:
     """Baostock 一次拉取未复权(adjustflag=3)与后复权(adjustflag=1)。"""
+    bs = _require_bs()
     bs.login()
     try:
         return fetch_baostock_with(bs, bs_code, start, end)
