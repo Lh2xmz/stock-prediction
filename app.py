@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """第七章 可视化分析平台（Streamlit + Plotly + SQLite）。
 
 启动：streamlit run app.py
@@ -37,7 +37,7 @@ from src import on_demand as OD
 from src.features import FEATURE_COLS, compute_features
 
 DB_PATH = STORE.SQLITE_PATH   # 本地库位置；云上走 Postgres，不用这个文件
-CLOUD = STORE.is_cloud()      # 云上只开放已缓存标的，不做现场抓取
+CLOUD = STORE.is_cloud()      # 云上额外把行情快照缓存进 Postgres（snapshots 表）
 SESSION_TTL = 30 * 60          # 30 分钟
 UI_DIR = Path(__file__).resolve().parent / "ui"
 
@@ -177,13 +177,18 @@ def _name_of(symbol: str) -> str:
 
 
 def _has_snapshot(symbol: str) -> bool:
-    """本地是否已有这只票的行情快照（没有就要现场下载）。"""
-    return symbol in C.STOCKS or (C.DATA_RAW / f"{symbol}.parquet").exists()
+    """这只票是否已有行情缓存（本地 parquet 或数据库里的快照）。没有就要现场下载。"""
+    if symbol in C.STOCKS or (C.DATA_RAW / f"{symbol}.parquet").exists():
+        return True
+    try:
+        return STORE.get().has_snapshot(symbol)
+    except Exception:  # noqa: BLE001  库连不上就当没有，交给取数流程报错
+        return False
 
 
 def _cache_note(symbol: str) -> str:
-    return ("这只标的还没有本地行情：首次加载要现场下载十年日线，约 1–3 分钟，"
-            "期间页面顶部显示进度；下载完成后写入本地缓存，之后即时出结果。")
+    return ("这只标的还没有缓存行情：首次加载要现场下载十年日线，约 1–3 分钟，"
+            "期间页面顶部显示进度；下载完成后写入缓存，之后即时出结果。")
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -417,26 +422,18 @@ def page_ranking():
         st.caption("q̂ 是校准后概率（0 到 1）；s 是横截面 z 分数（本日池内相对位置）。"
                    "d 由两者各半合成，达到 τ_trade 才触发买入信号，三者不可混同比较。")
 
-    # ---- 我的自选（watchlist，按 user_id 行级隔离；本地可扩展到任意 A 股）----
-    if CLOUD:
-        section_head("我的自选", "在参考池四只标的里勾选，选中即保存到云端账号，"
-                                 "换设备登录后仍在。")
-    else:
-        section_head("我的自选", "可选参考池四只，也可输入任意 A 股代码或名称后回车加入；"
-                                 "选中即保存，只保存在本机 SQLite 的当前用户下。"
-                                 "没有本地行情的标的第一次加入要现场下载十年日线，约 1–3 分钟，"
-                                 "之后走本地缓存。")
+    # ---- 我的自选（watchlist，按 user_id 行级隔离；本地与云端都可扩展到任意 A 股）----
+    section_head("我的自选", "可选参考池四只，也可输入任意 A 股代码或名称后回车加入；"
+                             "选中即保存到当前账号，换设备登录后仍在。"
+                             "没有缓存的标的第一次加入要现场下载十年日线，约 1–3 分钟，"
+                             "之后走缓存。")
     uid = st.session_state["user_id"]
     cur_watch = _watchlist(uid)
     pool = list(C.STOCKS)
-    if CLOUD:
-        options = pool
-        cur_watch = [s for s in cur_watch if s in pool]
-    else:
-        options = pool + [s for s in cur_watch if s not in pool]
+    options = pool + [s for s in cur_watch if s not in pool]
     chosen_raw = st.multiselect(
         "维护自选标的", options=options, default=cur_watch,
-        accept_new_options=not CLOUD,
+        accept_new_options=True,
         format_func=lambda s: f"{s} {_name_of(s)}", key="watch_ms")
 
     chosen, unknown = [], []
@@ -488,14 +485,11 @@ def page_ranking():
 
 
 def _selectable_symbols() -> list:
-    """标的下拉的可选项。
+    """标的下拉的可选项：参考池四只 + 当前用户自选（池外标的按需抓取）。
 
-    本地：参考池四只 + 当前用户自选（含池外标的，可现场抓取）。
-    云上：只给参考池四只——云容器不落盘，池外标的每次都要现场抓十年日线，
-    既慢又容易被限流，所以云版把可选范围锁在已缓存标的内。
+    云端也能这样：抓到的行情会写进数据库缓存（src/store.py 的 snapshots 表），
+    所以容器重启后不用重抓。
     """
-    if CLOUD:
-        return list(C.STOCKS)
     uid = st.session_state.get("user_id")
     watch = _watchlist(uid) if uid else []
     return list(C.STOCKS) + [s for s in watch if s not in C.STOCKS]
@@ -511,14 +505,14 @@ def page_buy():
     with c1:
         sym = st.selectbox("标的", _selectable_symbols(), key="buy_sym",
                            format_func=lambda s: f"{s} {_name_of(s)}",
-                           help="没有本地行情的标的首次选择要现场下载约 1–3 分钟。" if not CLOUD else None)
+                           help="没有缓存的标的首次选择要现场下载约 1–3 分钟。")
     with c2:
         qty = st.number_input("数量（股）", min_value=100, value=100, step=100,
                               key="buy_qty")
     with c3:
         h = st.radio("持有期（交易日）", [5, 20], horizontal=True, key="buy_h")
 
-    if not CLOUD and not _has_snapshot(sym):
+    if not _has_snapshot(sym):
         st.caption(_cache_note(sym))
 
     rets, _cur = _guard("knn", lambda: _knn_forward_returns(sym, h))
@@ -572,7 +566,7 @@ def page_exit():
     with c1:
         sym = st.selectbox("标的", _selectable_symbols(), key="exit_sym",
                            format_func=lambda s: f"{s} {_name_of(s)}",
-                           help="没有本地行情的标的首次选择要现场下载约 1–3 分钟。" if not CLOUD else None)
+                           help="没有缓存的标的首次选择要现场下载约 1–3 分钟。")
     px = _guard("px2", lambda: _latest_price(sym))
     # 换标的时把成本价重置为现价，避免沿用上一只票的成本
     if st.session_state.get("_exit_sym_last") != sym:
@@ -585,7 +579,7 @@ def page_exit():
         qty = st.number_input("持仓数量（股）", min_value=100, value=100, step=100,
                               key="exit_qty")
 
-    if not CLOUD and not _has_snapshot(sym):
+    if not _has_snapshot(sym):
         st.caption(_cache_note(sym))
 
     loss_ratio = px / cost_price - 1.0

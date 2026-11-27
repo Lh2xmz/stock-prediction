@@ -10,3 +10,5 @@ plotly==7.1.0
 pyarrow==26.0.1
 joblib==1.5.3
 psycopg[binary]>=3.1
+# 现场抓取新标的用（纯 python 轮子，只依赖 pandas）；云上没有它就只能看已缓存的标的
+baostock==0.9.4

@@ -40,8 +40,8 @@ git remote add origin https://github.com/<你的账号>/<仓库名>.git
 git push -u origin main
 ```
 
-`.gitignore` 已经排除了本地库、临时脚本和论文文档；`data/raw` 只上传参考池四只的行情快照
-（云端不做现场抓取，标的下拉锁在这四只）。
+`.gitignore` 已经排除了本地库、临时脚本和论文文档；`data/raw` 里上传了参考池四只的行情快照、
+股票名单与交易日历（云端即使连不上数据源也能正常打分）。
 
 ### 3. 部署（Streamlit Cloud）
 
@@ -53,20 +53,22 @@ DATABASE_URL = "postgresql://postgres.xxxxxxxx:密码@aws-0-ap-southeast-1.poole
 ```
 
    也可以在 Supabase 连接串后缀加 `?sslmode=require`。
-3. 依赖由 `requirements.txt` 自动安装（含 `psycopg[binary]`，云端只用它连 Postgres）。
+3. 依赖由 `requirements.txt` 自动安装（`psycopg[binary]` 连 Postgres，`baostock` 用于现场抓取新标的）。
 4. 首次打开会提示注册；注册后账号存在 Supabase，换设备/换浏览器都能登录，自选与持仓跟着账号走。
 
-云端镜像里没有 `baostock`，因此 `src/data_fetch.py` 对它的导入做了兜底：缺这个包时应用照常启动，
-只是不能现场抓新标的（本来云端也只开放四只已缓存标的）。
+云端也能像本地一样输入任意 A 股代码：第一次加入某只票时会现场抓十年日线（1–3 分钟），
+抓到的行情写进 Supabase 的 `snapshots` 表（parquet 字节流，一只票约 250 KB）。
+Community Cloud 的容器是无状态的，重启/睡眠唤醒后容器里的文件会回到仓库版本，
+所以缓存必须落在库里；下次请求直接从库里取，2–3 秒出结果。
 
 ## 三、两个环境的差别
 
 | | 本地 | 云端 |
 |---|---|---|
 | 账号库 | SQLite `data/app.db` | Postgres（Supabase） |
-| 可选标的 | 参考池四只 + 自选任意 A 股（现场抓取，1–3 分钟） | 只有参考池四只（已缓存，不做现场抓取） |
+| 行情缓存 | 本机 `data/raw/*.parquet` | 仓库内四只快照 + 库里 `snapshots` 表 |
+| 可选标的 | 参考池四只 + 自选任意 A 股（首次现场抓取 1–3 分钟） | 同左（首次抓取后入库存下来） |
 | 训练/回测 | 可跑 `run_all.py` 全流程 | 不跑，直接读仓库里的 `models/`、`reports/` |
-| 数据来源 | 本机 `data/raw/*.parquet` | 仓库内 `data/raw/` 四只快照 |
 
 ## 四、重跑研究流程（可选）
 

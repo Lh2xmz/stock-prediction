@@ -123,14 +123,28 @@ def fetch_baostock_with(bs, bs_code: str, start: str, end: str) -> pd.DataFrame:
     `Error -5 while decompressing data: incomplete or truncated stream`，
     分块后每块返回体积小很多，实测稳定。
     """
-    raw_fields = ("date,code,open,high,low,close,volume,amount,"
-                  "turn,preclose,tradestatus")
     rows_raw, rows_hfq = [], []
     for s, e in _year_windows(start, end):
-        rows_raw.extend(_query_rows(bs, bs_code, raw_fields, s, e, "3"))
-        rows_hfq.extend(_query_rows(bs, bs_code, "date,open,high,low,close",
-                                    s, e, "1"))
+        r, h = fetch_baostock_window(bs, bs_code, s, e)
+        rows_raw.extend(r)
+        rows_hfq.extend(h)
+    return assemble_frame(rows_raw, rows_hfq)
 
+
+RAW_FIELDS = ("date,code,open,high,low,close,volume,amount,"
+              "turn,preclose,tradestatus")
+HFQ_FIELDS = "date,open,high,low,close"
+
+
+def fetch_baostock_window(bs, bs_code: str, start: str, end: str):
+    """抓一个时间窗的（未复权行, 后复权行）。拆出来是为了让调用方按窗设超时。"""
+    raw = _query_rows(bs, bs_code, RAW_FIELDS, start, end, "3")
+    hfq = _query_rows(bs, bs_code, HFQ_FIELDS, start, end, "1")
+    return raw, hfq
+
+
+def assemble_frame(rows_raw, rows_hfq) -> pd.DataFrame:
+    """把若干窗口的原始行拼成一张日线表（列名与旧实现一致）。"""
     df = pd.DataFrame(rows_raw, columns=[
         "date", "bs_code", "open_raw", "high_raw", "low_raw", "close_raw",
         "volume", "amount", "turnover", "preclose_raw", "tradestatus"])
@@ -150,8 +164,7 @@ def fetch_baostock_with(bs, bs_code: str, start: str, end: str) -> pd.DataFrame:
     for col in ["open_hfq", "high_hfq", "low_hfq", "close_hfq"]:
         hfq[col] = pd.to_numeric(hfq[col], errors="coerce")
 
-    df = df.merge(hfq, on="date", how="outer").sort_values("date")
-    return df
+    return df.merge(hfq, on="date", how="outer").sort_values("date")
 
 
 def fetch_akshare_crosscheck(symbol: str, start: str, end: str):
@@ -187,16 +200,20 @@ def build_stock_data(symbol: str, calendar: pd.DatetimeIndex) -> pd.DataFrame:
 
 def build_stock_data_meta(symbol: str, meta: dict,
                           calendar: pd.DatetimeIndex,
-                          bs=None) -> pd.DataFrame:
+                          bs=None, raw_df: pd.DataFrame | None = None) -> pd.DataFrame:
     """同上，但抓取参数由调用方给出（用于池外任意 A 股）。
 
     bs 不为空时复用已登录的 baostock 会话，避免每次 30 秒级的 login。
+    raw_df 不为空时直接用它（调用方自己分窗抓好了，用于逐窗超时/断点续抓）。
     """
     limit = float(meta["limit"])
 
-    df = (fetch_baostock_with(bs, meta["bs"], C.START_DATE, C.END_DATE)
-          if bs is not None
-          else fetch_baostock(meta["bs"], C.START_DATE, C.END_DATE))
+    if raw_df is not None:
+        df = raw_df
+    elif bs is not None:
+        df = fetch_baostock_with(bs, meta["bs"], C.START_DATE, C.END_DATE)
+    else:
+        df = fetch_baostock(meta["bs"], C.START_DATE, C.END_DATE)
     ak = (fetch_akshare_crosscheck(symbol, C.START_DATE, C.END_DATE)
           if USE_AKSHARE_CROSSCHECK else None)
     if ak is not None:

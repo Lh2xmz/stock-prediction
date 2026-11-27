@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import time
+import io
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 
 import numpy as np
@@ -24,7 +25,8 @@ from src.features import FEATURE_COLS, compute_features
 CAL_PATH = C.DATA_RAW / "_calendar.parquet"
 MIN_HISTORY = 60
 SESSION_MAX_AGE = 300      # 秒；空闲超过这个时间就重登，避免复用到已断开的连接
-FETCH_TIMEOUT = 180        # 秒；单次抓取的上限（分 3 年一段共 8 次查询，数据源慢时单次可达 20~30 秒）
+FETCH_TIMEOUT = 180        # 秒；整只票取数的兜底上限（逐窗超时由 WINDOW_TIMEOUT 控制）
+WINDOW_TIMEOUT = 60        # 秒；单窗（3 年，两次查询）的上限，慢窗丢掉后下次补
 
 _BS = None
 _BS_TS = 0.0
@@ -77,15 +79,50 @@ def _run_with_timeout(fn, timeout: float, what: str):
 
 
 def _fetch_with_timeout(symbol: str, meta: dict, timeout: float | None = None) -> pd.DataFrame:
-    """抓取一只票的日线；线程设上限，超时抛 TimeoutError 由上层重连重试。"""
-    timeout = FETCH_TIMEOUT if timeout is None else timeout
+    """抓一只票的日线。
+
+    按 3 年一段逐窗抓、逐窗设超时：某一窗卡住只丢这一窗（下次再补），
+    不会因为一个慢请求把整只票判死。全部窗都失败才报错。
+    """
+    per_window = WINDOW_TIMEOUT if timeout is None else timeout
     cal = trade_calendar()
+    rows_raw, rows_hfq, failed = [], [], []
+    windows = list(DF._year_windows(C.START_DATE, C.END_DATE))
     bs = _session()
-    df = _run_with_timeout(
-        lambda: DF.build_stock_data_meta(symbol, meta, cal, bs), timeout, "取数")
-    if df is None or len(df) == 0:
-        raise TimeoutError("取数返回空结果")
-    return df
+    last_err = ""
+    for s, e in windows:
+        got = None
+        for attempt in range(2):
+            try:
+                got = _run_with_timeout(
+                    lambda s=s, e=e, b=bs: DF.fetch_baostock_window(b, meta["bs"], s, e),
+                    per_window, f"取数（{s}~{e}）")
+                break
+            except TimeoutError:
+                last_err = f"{s}~{e} 超时"
+                # 连接可能已卡死：丢掉重连，再试一次这一窗
+                abandon_session()
+                bs = _session()
+            except RuntimeError as exc:      # 该窗口服务端没返回数据
+                last_err = str(exc)
+                break
+            except Exception as exc:          # noqa: BLE001  连接被重置之类
+                last_err = f"{s}~{e} {exc}"
+                abandon_session()
+                bs = _session()
+        if got is None:
+            failed.append(f"{s}~{e}")
+            continue
+        r, h = got
+        rows_raw.extend(r)
+        rows_hfq.extend(h)
+
+    if not rows_raw:
+        raise RuntimeError(f"{symbol} 行情没有取到任何数据（{last_err}）")
+    if failed:
+        print(f"[on_demand] {symbol} 这些时间窗没抓到：{', '.join(failed)}", flush=True)
+    df = DF.assemble_frame(rows_raw, rows_hfq)
+    return DF.build_stock_data_meta(symbol, meta, cal, raw_df=df)
 
 
 # ---------------------------------------------------------------------------
@@ -108,7 +145,10 @@ def trade_calendar() -> pd.DatetimeIndex:
 
     dates = _run_with_timeout(_q, FETCH_TIMEOUT, "交易日历")
     cal = pd.DatetimeIndex(sorted(pd.to_datetime(dates)))
-    pd.DataFrame({"date": cal}).to_parquet(CAL_PATH, index=False)
+    try:
+        pd.DataFrame({"date": cal}).to_parquet(CAL_PATH, index=False)
+    except Exception:  # noqa: BLE001  云上只读磁盘时跳过缓存，不影响本次
+        pass
     return cal
 
 
@@ -116,22 +156,72 @@ def trade_calendar() -> pd.DatetimeIndex:
 # 按需取数（落盘到 data/raw/{symbol}.parquet，与池内快照同构）
 # ---------------------------------------------------------------------------
 def ensure_snapshot(symbol: str, meta: dict) -> pd.DataFrame:
+    """取一只票的行情快照，三级来源：本地 parquet → 数据库缓存 → 现场抓取。
+
+    云上（Streamlit Community Cloud）容器是无状态的：抓完写进容器的文件在下次
+    重启 / 睡眠唤醒后就没了，所以抓到之后同时写一份到 Postgres（snapshots 表），
+    下次直接从库里取。本地跑只有第一级，行为与以前一致。
+    """
     path = C.DATA_RAW / f"{symbol}.parquet"
     if path.exists():
-        return pd.read_parquet(path)
+        try:
+            df = pd.read_parquet(path)
+            if len(df) > 0:
+                return df
+        except Exception:  # noqa: BLE001  文件损坏就走下一级
+            pass
+
+    blob = _cached_snapshot_bytes(symbol)
+    if blob:
+        try:
+            df = pd.read_parquet(io.BytesIO(blob))
+            if len(df) > 0:
+                _save_local(df, symbol)
+                return df
+        except Exception:  # noqa: BLE001
+            pass
+
     try:
         df = _fetch_with_timeout(symbol, meta)
-    except TimeoutError:
-        # 旧连接可能已卡死：丢弃（不做 logout，避免又阻塞）后重连一次
+    except (RuntimeError, TimeoutError) as first:
+        # 数据源没给数据 / 日历查询超时：重连一次再试（有时是会话卡死）
         abandon_session()
         try:
             df = _fetch_with_timeout(symbol, meta)
-        except TimeoutError:
+        except (RuntimeError, TimeoutError) as exc:
             raise RuntimeError(
-                f"{symbol} 行情取数超时：数据源 3 分钟内没有返回完整数据，已自动重连一次仍未成功，"
-                "请稍后重试（或换一只已在本地缓存的标的）。")
-    DF.save_snapshot(df, symbol)
+                f"{symbol} 行情取数失败：{exc or first}。可能是该代码未上市、已退市，"
+                "或数据源暂时不可用，稍后重试即可。") from None
+    _save_local(df, symbol)
+    _cache_snapshot(symbol, df)
     return df
+
+
+def _save_local(df: pd.DataFrame, symbol: str) -> None:
+    try:
+        DF.save_snapshot(df, symbol)
+    except Exception:  # noqa: BLE001  只读文件系统 / 磁盘满都不该让取数失败
+        pass
+
+
+def _cached_snapshot_bytes(symbol: str) -> bytes | None:
+    try:
+        from src import store as STORE
+
+        return STORE.get().get_snapshot(symbol)
+    except Exception:  # noqa: BLE001  库里没有 / 连不上都当作没缓存
+        return None
+
+
+def _cache_snapshot(symbol: str, df: pd.DataFrame) -> None:
+    try:
+        from src import store as STORE
+
+        buf = io.BytesIO()
+        df.to_parquet(buf)
+        STORE.get().put_snapshot(symbol, buf.getvalue(), len(df))
+    except Exception:  # noqa: BLE001  缓存失败不影响本次结果
+        pass
 
 
 def _load_model():

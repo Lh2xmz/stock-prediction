@@ -13,7 +13,7 @@ data/raw/*.parquet
 !data/raw/600519.parquet
 !data/raw/600900.parquet
 !data/raw/universe.parquet
-data/raw/_calendar.parquet
+!data/raw/_calendar.parquet
 
 # 开发工具（不上传，避免云上误跑）
 _*.py

@@ -53,7 +53,11 @@ def _dsn() -> str | None:
 
 
 def is_cloud() -> bool:
-    """云上 = 配了 Postgres。云版只开放已缓存标的，不做现场抓取。"""
+    """云上 = 配了 Postgres。
+
+    云上容器是无状态的，运行时写进容器的文件在重启后消失，所以抓到的行情感照
+    要同时落库（snapshots 表），下次请求直接从库里取。
+    """
     return _dsn() is not None
 
 
@@ -98,6 +102,9 @@ class Store:
     def _num(self) -> str:
         return "DOUBLE PRECISION" if self.dialect == "pg" else "REAL"
 
+    def _blob(self) -> str:
+        return "BYTEA" if self.dialect == "pg" else "BLOB"
+
     # -- 建表 --------------------------------------------------------------
     def init(self) -> None:
         ddl = [
@@ -123,6 +130,13 @@ class Store:
                 version TEXT NOT NULL,
                 train_end TEXT NOT NULL,
                 metrics TEXT NOT NULL)""",
+            # 行情快照缓存：云上容器重启即丢文件，抓到的日线存这里才留得住。
+            # payload 是 parquet 字节流（一只票十年约 250 KB），比逐行存表省事。
+            f"""CREATE TABLE IF NOT EXISTS snapshots (
+                symbol TEXT PRIMARY KEY,
+                payload {self._blob()} NOT NULL,
+                rows INTEGER NOT NULL,
+                updated_at TEXT NOT NULL)""",
         ]
         con = self._connect()
         try:
@@ -231,6 +245,42 @@ class Store:
             cur.execute(self._sql("DELETE FROM holdings WHERE id=? AND user_id=?"),
                         (hid, uid))
             con.commit()
+        finally:
+            con.close()
+
+    # -- 行情快照缓存 ------------------------------------------------------
+    def get_snapshot(self, symbol: str) -> bytes | None:
+        """取一只票的 parquet 字节流；没有则 None。"""
+        con = self._connect()
+        try:
+            cur = con.cursor()
+            cur.execute(self._sql("SELECT payload FROM snapshots WHERE symbol=?"), (symbol,))
+            row = cur.fetchone()
+        finally:
+            con.close()
+        if row is None:
+            return None
+        payload = row[0]
+        return bytes(payload) if payload is not None else None
+
+    def put_snapshot(self, symbol: str, payload: bytes, rows: int) -> None:
+        con = self._connect()
+        try:
+            cur = con.cursor()
+            cur.execute(self._sql("DELETE FROM snapshots WHERE symbol=?"), (symbol,))
+            cur.execute(self._sql(
+                "INSERT INTO snapshots(symbol, payload, rows, updated_at) VALUES(?,?,?,?)"),
+                (symbol, payload, int(rows), time.strftime("%Y-%m-%d %H:%M:%S")))
+            con.commit()
+        finally:
+            con.close()
+
+    def has_snapshot(self, symbol: str) -> bool:
+        con = self._connect()
+        try:
+            cur = con.cursor()
+            cur.execute(self._sql("SELECT 1 FROM snapshots WHERE symbol=? LIMIT 1"), (symbol,))
+            return cur.fetchone() is not None
         finally:
             con.close()
 
